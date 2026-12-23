@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="content" method="upgrade">
+    <name>plg_content_hellomonorepo</name>
+    <author>joomla-monorepo</author>
+    <creationDate>2026-12</creationDate>
+    <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+    <version>0.1.0</version>
+    <description>Replaces {hello} in articles with a greeting: the template for new plugins of joomla-monorepo.</description>
+    <namespace path="src">Monorepo\Plugin\Content\HelloMonorepo</namespace>
+    <files>
+        <folder plugin="hellomonorepo">services</folder>
+        <folder>src</folder>
+    </files>
+</extension>

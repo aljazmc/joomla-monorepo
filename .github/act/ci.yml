@@ -1,0 +1,50 @@
+name: CI joomla-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: actions
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - name: Check the PHP syntax
+              run: find modules plugins templates tests -name '*.php' -print0 | xargs -0 -r -n1 php -l
+            - name: Check the XML
+              run: |
+                  find modules plugins templates -name '*.xml' -print0 \
+                      | xargs -0 -r -n1 python3 -c 'import sys, xml.etree.ElementTree as e; e.parse(sys.argv[1])'
+            - run: phpcs
+            - name: Run the universal tests and the tests of each extension
+              run: |
+                  for package in $(.github/packages.sh list); do
+                      ./test.sh "$package"
+                  done
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
+
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: actions
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - name: Pack the extensions
+              run: |
+                  ./pack.sh
+                  # a zip for every extension of .github/packages.sh
+                  for package in $(.github/packages.sh list); do
+                      path=$(.github/packages.sh path "$package")
+                      unzip -l "build/${path%%/*}/$package-$(.github/packages.sh version "$package").zip"
+                  done
+                  cp -rv build/* /ci/build/

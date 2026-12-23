@@ -1,0 +1,47 @@
+# Only the XML check, with Python, and ShellCheck run for now: remove the "# " at the start of the other lines to enable the rest.
+#
+# On GitHub: lints, tests and packs every extension on each push to main and each pull request, on
+# GitHub's ubuntu-latest with the tools installed there, Python and ShellCheck with the runner. The
+# lint and the pack are the same as in .github/act/ci.yml, which runs locally with act in
+# aljazmc/actions-debian.
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+#             # PHP comes from setup-php, PHPUnit and phpcs at the versions of aljazmc/actions-debian,
+#             # the image of the local CI
+#             - uses: shivammathur/setup-php@v2
+#               with:
+#                   php-version: "8.4"
+#                   tools: phpunit:13.5.4, phpcs:4.0.4
+#             - name: Check the PHP syntax
+#               run: find modules plugins templates tests -name '*.php' -print0 | xargs -0 -r -n1 php -l
+            - name: Check the XML
+              run: |
+                  find modules plugins templates -name '*.xml' -print0 \
+                      | xargs -0 -r -n1 python3 -c 'import sys, xml.etree.ElementTree as e; e.parse(sys.argv[1])'
+#             - run: phpcs
+#             - name: Run the universal tests and the tests of each extension
+#               run: |
+#                   for package in $(.github/packages.sh list); do
+#                       ./test.sh "$package"
+#                   done
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
+#             - name: Pack the extensions, and test the zips
+#               run: |
+#                   ./pack.sh
+#                   for zip in build/*/*.zip; do
+#                       unzip -tq "$zip"
+#                   done

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="template" client="site" method="upgrade">
+    <name>hello_monorepo</name>
+    <author>joomla-monorepo</author>
+    <creationDate>2026-12</creationDate>
+    <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+    <version>0.1.0</version>
+    <description>A minimal template: the template for new templates of joomla-monorepo.</description>
+    <files>
+        <filename>index.php</filename>
+        <filename>templateDetails.xml</filename>
+        <folder>css</folder>
+    </files>
+    <positions>
+        <position>header</position>
+        <position>sidebar</position>
+        <position>footer</position>
+    </positions>
+</extension>

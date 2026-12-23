@@ -1,0 +1,41 @@
+# Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
+#
+# # On GitHub, every Monday: fails if the local Joomla of docker-compose.yml is not the newest.
+name: Updates
+
+on:
+    schedule:
+        - cron: "0 6 * * 1"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    # the shell scripts, with the ShellCheck of the runner, which GitHub updates: a newer one may warn of more
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
+#
+#     joomla:
+#         needs: lint
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 10
+#         steps:
+#             - uses: actions/checkout@v7
+#             - name: Compare with the newest Joomla
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   latest=$(gh api repos/joomla/joomla-cms/releases/latest --jq .tag_name)
+#                   echo "The newest Joomla is $latest"
+#                   if ! grep -q "image: joomla:$latest-" docker-compose.yml; then
+#                       echo "::warning file=docker-compose.yml::The local Joomla isn't $latest"
+#                       exit 1
+#                   fi

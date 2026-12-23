@@ -1,0 +1,115 @@
+# Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
+#
+# # Releases the extensions of .github/packages.sh on each push to main: every one whose version has
+# # no tag <extension>-v<version> yet is checked and packed, and released on GitHub with that tag,
+# # its zip, and the commits since its last release as notes. Raising the <version> of its manifest
+# # is what releases it; one changed with the same version only gets a warning. A failed job can be
+# # rerun: it keeps the release of its first run.
+# #
+# # The Joomla Extensions Directory, https://extensions.joomla.org, lists extensions and links to
+# # their downloads, but has no API to publish them: list an extension there once, by hand, with a
+# # link to https://github.com/<owner>/<repository>/releases. Nothing has to be set up before the
+# # first run.
+#
+name: Release
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    # the shell scripts, as the local CI lints them, before anything is released
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <package>-v<version> yet
+#     plan:
+#         needs: lint
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 5
+#         outputs:
+#             packages: ${{ steps.plan.outputs.packages }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job a package: tests and packs it, and releases it on GitHub with its tag
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 30
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
+#         env:
+#             PACKAGE: ${{ matrix.package }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
+#
+#             - name: Read the version, the tag and the folder
+#               run: |
+#                   path=$(.github/packages.sh path "$PACKAGE")
+#                   version=$(.github/packages.sh version "$PACKAGE")
+#                   {
+#                       echo "VERSION=$version"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                       echo "FOLDER=$path"
+#                       echo "ZIP=build/${path%%/*}/$PACKAGE-$version.zip"
+#                   } >> "$GITHUB_ENV"
+#
+#             # PHP comes from setup-php, PHPUnit and phpcs at the versions of aljazmc/actions-debian,
+#             # the image of the local CI
+#             - uses: shivammathur/setup-php@v2
+#               with:
+#                   php-version: "8.4"
+#                   tools: phpunit:13.5.4, phpcs:4.0.4
+#
+#             - name: Lint, test and pack
+#               run: |
+#                   find "$FOLDER" -name '*.php' -print0 | xargs -0 -r -n1 php -l
+#                   phpcs "$FOLDER"
+#                   ./test.sh "$PACKAGE"
+#                   ./pack.sh
+#                   unzip -tq "$ZIP"
+#
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" "$ZIP" \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi

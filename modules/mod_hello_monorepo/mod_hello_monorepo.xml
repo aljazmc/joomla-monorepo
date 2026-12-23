@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="module" client="site" method="upgrade">
+    <name>mod_hello_monorepo</name>
+    <author>joomla-monorepo</author>
+    <creationDate>2026-12</creationDate>
+    <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+    <version>0.1.0</version>
+    <description>Says hello: the template for new modules of joomla-monorepo.</description>
+    <namespace path="src">Monorepo\Module\HelloMonorepo</namespace>
+    <files>
+        <folder module="mod_hello_monorepo">services</folder>
+        <folder>src</folder>
+        <folder>tmpl</folder>
+    </files>
+</extension>
